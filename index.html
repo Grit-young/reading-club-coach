@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>독서모임 귓속말 코치</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#f2f5f8;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0a1118;font-size:14px}
+.pill{padding:4px 10px;border-radius:999px;background:#334;font-weight:700}
+.pill.on{background:#1b7f4b}.pill.err{background:#a63030}
+main{flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card{background:#1b2a3a;border-radius:14px;padding:16px;min-height:150px}
+.lab{font-size:13px;color:#8fb3d9;margin-bottom:4px}
+.e{font-size:22px;line-height:1.5;color:#ffe08a;margin-bottom:14px}
+.q{font-size:26px;line-height:1.5;font-weight:700}
+.empty{color:#7c8da0;font-size:18px}
+#log{font-size:14px;color:#9fb0c2;line-height:1.5;max-height:110px;overflow:hidden}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1;min-width:80px;padding:14px 10px;font-size:17px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700}
+button.gray{background:#44566b}button.red{background:#b23a3a}
+input{flex:3;min-width:150px;padding:12px;font-size:16px;border-radius:10px;border:1px solid #44566b;background:#0a1118;color:#fff}
+.hint{font-size:12px;color:#7c8da0}
+</style></head>
+<body>
+<header><span id="st" class="pill">대기</span><span id="cnt">보낸 글자 0</span><span id="conn" class="pill">연결 안 됨</span></header>
+<main>
+<div class="card" id="card"><div class="empty">시작을 누르면 모임 대화를 듣고 질문을 보내 드려요</div></div>
+<div id="log"></div>
+<div class="row"><button id="go">시작</button><button id="stop" class="red">멈춤</button><button id="ask" class="gray">질문 줘</button></div>
+<div class="row"><button id="snd" class="gray">속삭임 소리 켬</button></div>
+<div class="row"><input id="note" placeholder="요지 직접 적기 (선택)"><button id="sendnote" class="gray">보내기</button></div>
+<div class="hint">이어폰을 연결하면 소리로 속삭여요 / 화면은 항상 켜 둡니다 / 대화 글자는 질문을 만드는 데만 쓰입니다</div>
+</main>
+<script>
+(function(){
+var hash=new URLSearchParams(location.hash.slice(1));
+var T=hash.get('t');
+var $=function(i){return document.getElementById(i)};
+if(!T){$('card').innerHTML='<div class="empty">주소 끝에 #t=방코드 가 필요해요</div>';return}
+var INU='https://ntfy.sh/'+T+'-in', OUTU='https://ntfy.sh/'+T+'-out';
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var rec=null,running=false,buf='',lastSend=Date.now(),sent=0,speak=true,wl=null;
+function setSt(t,c){$('st').textContent=t;$('st').className='pill '+(c||'')}
+function post(txt){return fetch(INU,{method:'POST',body:txt}).then(function(){sent+=txt.length;$('cnt').textContent='보낸 글자 '+sent}).catch(function(){setSt('전송 실패','err')})}
+function flush(){var t=buf.trim();buf='';lastSend=Date.now();if(t)post(t)}
+setInterval(function(){if(running&&Date.now()-lastSend>12000&&buf.trim().length>=15)flush()},3000);
+function show(e,q){
+ var c=$('card');c.innerHTML='';
+ if(e){var a=document.createElement('div');a.innerHTML='<div class="lab">공감 한마디</div>';var x=document.createElement('div');x.className='e';x.textContent=e;a.appendChild(x);c.appendChild(a)}
+ if(q){var b=document.createElement('div');b.innerHTML='<div class="lab">다음 질문</div>';var y=document.createElement('div');y.className='q';y.textContent=q;b.appendChild(y);c.appendChild(b)}
+}
+function say(t){
+ if(!speak||!window.speechSynthesis)return;
+ try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.volume=0.55;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+}
+function connect(){
+ var es=new EventSource(OUTU+'/sse');
+ es.onopen=function(){$('conn').textContent='연결됨';$('conn').className='pill on'};
+ es.onerror=function(){$('conn').textContent='다시 연결 중';$('conn').className='pill err'};
+ es.onmessage=function(ev){
+  try{var d=JSON.parse(ev.data);if(d.event!=='message')return;
+   var m;try{m=JSON.parse(d.message)}catch(_){m={q:d.message}}
+   show(m.e,m.q);
+   if(navigator.vibrate)navigator.vibrate(80);
+   say(((m.e||'')+' '+(m.q||'')).trim());
+  }catch(e){}
+ };
+}
+function startRec(){
+ if(!SR){setSt('이 브라우저는 음성 인식 미지원','err');return}
+ rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;
+ rec.onresult=function(e){
+  var interim='';
+  for(var i=e.resultIndex;i<e.results.length;i++){
+   var r=e.results[i];
+   if(r.isFinal){buf+=r[0].transcript+' '}else{interim+=r[0].transcript}
+  }
+  $('log').textContent=(buf+interim).slice(-160);
+ };
+ rec.onerror=function(ev){if(ev.error!=='no-speech'&&ev.error!=='aborted')setSt('마이크 '+ev.error,'err')};
+ rec.onend=function(){if(running)setTimeout(function(){try{rec.start()}catch(e){}},300)};
+ try{rec.start()}catch(e){}
+}
+$('go').onclick=function(){
+ if(running)return;running=true;lastSend=Date.now();setSt('듣는 중','on');startRec();
+ if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})}
+ if(window.speechSynthesis){var u=new SpeechSynthesisUtterance('연결됐어요');u.lang='ko-KR';u.volume=0.4;speechSynthesis.speak(u)}
+ post('[시작] 모임 시작');
+};
+$('stop').onclick=function(){running=false;try{rec&&rec.stop()}catch(e){}flush();setSt('멈춤');if(wl){wl.release();wl=null}};
+$('ask').onclick=function(){flush();post('[요청] 지금 질문을 주세요')};
+$('snd').onclick=function(){speak=!speak;$('snd').textContent='속삭임 소리 '+(speak?'켬':'끔')};
+$('sendnote').onclick=function(){var v=$('note').value.trim();if(v){post('[대표님 메모] '+v);$('note').value=''}};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&running&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})}});
+connect();
+})();
+</script></body></html>
