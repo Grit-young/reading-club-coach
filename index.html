@@ -34,10 +34,10 @@ input{flex:3;min-width:150px;padding:12px;font-size:16px;border-radius:10px;bord
 <script>
 (function(){
 var hash=new URLSearchParams(location.hash.slice(1));
-var T=hash.get('t');
+var T=hash.get('t');var I=hash.get('i');
 var $=function(i){return document.getElementById(i)};
-if(!T){$('card').innerHTML='<div class="empty">주소 끝에 #t=방코드 가 필요해요</div>';return}
-var INU='https://ntfy.sh/'+T+'-in', OUTU='https://ntfy.sh/'+T+'-out';
+if(!T||!I){$('card').innerHTML='<div class="empty">주소 끝에 #t=방코드&i=전송코드 가 필요해요</div>';return}
+var INU='https://webhook.site/'+I, OUTU='https://ntfy.sh/'+T+'-out';
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var rec=null,running=false,buf='',lastSend=Date.now(),sent=0,speak=true,wl=null;
 function setSt(t,c){$('st').textContent=t;$('st').className='pill '+(c||'')}
