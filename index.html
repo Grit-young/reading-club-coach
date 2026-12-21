@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>독서모임 귓속말 코치</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101820"><link rel="icon" href="icon-192.png"><title>독서모임 귓속말 코치</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101820;color:#f2f5f8;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -34,7 +34,8 @@ input{flex:3;min-width:150px;padding:12px;font-size:16px;border-radius:10px;bord
 <script>
 (function(){
 var hash=new URLSearchParams(location.hash.slice(1));
-var T=hash.get('t');var I=hash.get('i');
+var T=hash.get('t');var I=hash.get('i');try{if(T&&I){localStorage.setItem('coach_t',T);localStorage.setItem('coach_i',I)}else{T=localStorage.getItem('coach_t');I=localStorage.getItem('coach_i')}}catch(e){}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 var $=function(i){return document.getElementById(i)};
 if(!T||!I){$('card').innerHTML='<div class="empty">주소 끝에 #t=방코드&i=전송코드 가 필요해요</div>';return}
 var INU='https://webhook.site/'+I, OUTU='https://ntfy.sh/'+T+'-out';
