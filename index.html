@@ -85,7 +85,7 @@ function startRec(){
 $('go').onclick=function(){
  if(running)return;running=true;lastSend=Date.now();setSt('듣는 중','on');startRec();
  if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})}
- if(window.speechSynthesis){var u=new SpeechSynthesisUtterance('연결됐어요');u.lang='ko-KR';u.volume=0.4;speechSynthesis.speak(u)}
+ if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
  post('[시작] 모임 시작');
 };
 $('stop').onclick=function(){running=false;try{rec&&rec.stop()}catch(e){}flush();setSt('멈춤');if(wl){wl.release();wl=null}};
