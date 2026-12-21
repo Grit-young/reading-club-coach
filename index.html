@@ -50,9 +50,10 @@ function show(e,q){
  if(e){var a=document.createElement('div');a.innerHTML='<div class="lab">공감 한마디</div>';var x=document.createElement('div');x.className='e';x.textContent=e;a.appendChild(x);c.appendChild(a)}
  if(q){var b=document.createElement('div');b.innerHTML='<div class="lab">다음 질문</div>';var y=document.createElement('div');y.className='q';y.textContent=q;b.appendChild(y);c.appendChild(b)}
 }
-function say(t){
- if(!speak||!window.speechSynthesis)return;
- try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.volume=0.55;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+var cur=null;
+function playUrl(u){
+ if(!speak)return;
+ try{if(cur){cur.pause();cur=null}var a=new Audio(u);a.volume=0.8;cur=a;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
 }
 function connect(){
  var es=new EventSource(OUTU+'/sse');
@@ -62,8 +63,8 @@ function connect(){
   try{var d=JSON.parse(ev.data);if(d.event!=='message')return;
    var m;try{m=JSON.parse(d.message)}catch(_){m={q:d.message}}
    show(m.e,m.q);
-   if(navigator.vibrate)navigator.vibrate(80);
-   say(((m.e||'')+' '+(m.q||'')).trim());
+   if(navigator.vibrate)navigator.vibrate(60);
+   if(d.attachment&&d.attachment.url){playUrl(d.attachment.url)}
   }catch(e){}
  };
 }
@@ -85,7 +86,7 @@ function startRec(){
 $('go').onclick=function(){
  if(running)return;running=true;lastSend=Date.now();setSt('듣는 중','on');startRec();
  if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})}
- if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+ try{var sa=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');sa.volume=0;sa.play().catch(function(){})}catch(e){}
  post('[시작] 모임 시작');
 };
 $('stop').onclick=function(){running=false;try{rec&&rec.stop()}catch(e){}flush();setSt('멈춤');if(wl){wl.release();wl=null}};
