@@ -41,7 +41,7 @@ var INU='https://ntfy.sh/'+T+'-in', OUTU='https://ntfy.sh/'+T+'-out';
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var rec=null,running=false,buf='',lastSend=Date.now(),sent=0,speak=true,wl=null;
 function setSt(t,c){$('st').textContent=t;$('st').className='pill '+(c||'')}
-function post(txt){return fetch(INU,{method:'POST',body:txt}).then(function(){sent+=txt.length;$('cnt').textContent='보낸 글자 '+sent}).catch(function(){setSt('전송 실패','err')})}
+function post(txt){return fetch(INU,{method:'POST',body:txt,mode:'no-cors'}).then(function(){sent+=txt.length;$('cnt').textContent='보낸 글자 '+sent}).catch(function(){setSt('전송 실패','err')})}
 function flush(){var t=buf.trim();buf='';lastSend=Date.now();if(t)post(t)}
 setInterval(function(){if(running&&Date.now()-lastSend>12000&&buf.trim().length>=15)flush()},3000);
 function show(e,q){
