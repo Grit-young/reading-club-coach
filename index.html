@@ -13,7 +13,7 @@ main{flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
 .lab{font-size:13px;color:#8fb3d9;margin-bottom:4px}
 .e{font-size:22px;line-height:1.5;color:#ffe08a;margin-bottom:14px}
 .q{font-size:26px;line-height:1.5;font-weight:700}
-.h{font-size:19px;line-height:1.5;color:#9be3b0;margin-top:14px}.empty{color:#7c8da0;font-size:18px}
+.h{font-size:19px;line-height:1.5;color:#9be3b0;margin-top:14px}.cp{font-size:21px;line-height:1.7;margin:0 0 14px;color:#f2f5f8}.empty{color:#7c8da0;font-size:18px}
 #log{font-size:14px;color:#9fb0c2;line-height:1.5;max-height:110px;overflow:hidden}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 button{flex:1;min-width:80px;padding:14px 10px;font-size:17px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700}
@@ -52,6 +52,12 @@ function show(e,q,a){
  if(q)blk('다음 질문','q',q);
  if(a)blk('막히면 이렇게','h',a);
 }
+function showClosing(m){
+ var c=$('card');c.innerHTML='';
+ var t=document.createElement('div');t.className='lab';t.textContent=m.title||'마무리';c.appendChild(t);
+ (m.paras||[]).forEach(function(p){var d=document.createElement('div');d.className='cp';d.textContent=p;c.appendChild(d)});
+ window.scrollTo(0,0);
+}
 var cur=null,pq=[],curN=0;
 function startAud(u){
  try{var au=new Audio(u);au.volume=0.8;cur=au;au.onended=function(){cur=null;var nx=pq.shift();if(nx)startAud(nx)};var pr=au.play();if(pr&&pr.catch)pr.catch(function(){cur=null})}catch(e){cur=null}
@@ -71,6 +77,8 @@ function connect(){
    var m;try{m=JSON.parse(d.message)}catch(_){m={q:d.message}}
    var url=d.attachment&&d.attachment.url;
    if(m.k==='hint'){if(url&&m.n===curN)playUrl(url,true);return}
+   if(m.k==='closing'){showClosing(m);if(navigator.vibrate)navigator.vibrate(120);return}
+   if(m.k==='closing-audio'){if(url)playUrl(url,false);return}
    if(m.n)curN=m.n;
    show(m.e,m.q,m.a);
    if(!url){if(navigator.vibrate)navigator.vibrate(60)}else{playUrl(url,false)}
