@@ -72,12 +72,12 @@ function startRec(){
  if(!SR){setSt('이 브라우저는 음성 인식 미지원','err');return}
  rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;
  rec.onresult=function(e){
-  var interim='';
+  var interim='';var gotFinal=false;
   for(var i=e.resultIndex;i<e.results.length;i++){
    var r=e.results[i];
-   if(r.isFinal){buf+=r[0].transcript+' '}else{interim+=r[0].transcript}
+   if(r.isFinal){buf+=r[0].transcript+' ';gotFinal=true}else{interim+=r[0].transcript}
   }
-  $('log').textContent=(buf+interim).slice(-160);
+  $('log').textContent=(buf+interim).slice(-160);if(gotFinal&&buf.trim().length>=4)flush();
  };
  rec.onerror=function(ev){if(ev.error!=='no-speech'&&ev.error!=='aborted')setSt('마이크 '+ev.error,'err')};
  rec.onend=function(){if(running)setTimeout(function(){try{rec.start()}catch(e){}},300)};
